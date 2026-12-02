@@ -176,6 +176,25 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .confirm-actions .delete-confirm {background:#a84c40;color:#fff;border-color:#a84c40;}
 .mobile-saved-toggle {display:none;}
 .brand-card-list {display:none;}
+.mode-switch {display:inline-flex;margin:12px 22px 0;padding:3px;border:1px solid #e8e6de;border-radius:10px;background:#f4f2ea;}
+.mode-switch button {padding:7px 14px;border:0;border-radius:8px;background:transparent;color:#5d6b63;font:inherit;font-size:13px;cursor:pointer;}
+.mode-switch button.active {background:#2c6655;color:#fff;}
+.category-entry {padding:8px 22px 18px;}
+.category-heading {margin:18px 0 4px;font-size:15px;letter-spacing:.08em;color:#2c6655;border-bottom:2px solid #e9f0e8;padding-bottom:4px;}
+.category-heading:empty {display:none;}
+.category-name {display:flex;align-items:baseline;gap:8px;margin:14px 0 8px;font-size:14px;}
+.category-name span {font-size:12px;font-weight:400;color:#829087;}
+.brand-button-row {display:flex;flex-wrap:wrap;gap:8px;}
+.brand-press {display:inline-flex;border:1px solid #d9d6ca;border-radius:9px;background:#fbfaf6;overflow:hidden;}
+.brand-press.has-count {border-color:#2c6655;background:#e9f0e8;}
+.brand-press button {border:0;background:transparent;font:inherit;cursor:pointer;color:inherit;}
+.brand-press-main {display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;font-size:13px;font-weight:600;}
+.brand-press-main:active {background:#d5e4d9;}
+.brand-press-main b {min-width:22px;padding:2px 6px;border-radius:999px;background:#2c6655;color:#fff;font-size:12px;text-align:center;}
+.brand-press-minus {width:34px;border-left:1px solid #b9cfc3!important;color:#a84c40;}
+.generate-submit {display:flex;gap:12px;justify-content:flex-end;margin-top:16px;}
+.generate-submit .save-button {width:auto;padding-left:28px;padding-right:28px;}
+@media print {.mode-switch,.generate-submit {display:none!important}}
 .top-brands-panel {padding:20px 22px;margin-top:16px;}
 .top-brand-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
 .top-brand-slot {display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border:1px solid #e8e6de;border-radius:10px;background:#fbfaf6;}

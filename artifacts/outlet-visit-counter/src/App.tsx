@@ -16,6 +16,12 @@ const CATEGORY_TITLES: Record<string, string> = {
   CF: 'Chest Freezer', FFC: 'FFC', FLW: 'Front Load Washer',
   FLD: 'Front Load Dryer', FLWD: 'Washer Dryer', TLW: 'Top Load Washer', TT: 'Twin Tub',
 };
+const CATEGORY_LAYOUT = [
+  { key: 'REF', title: 'REF', categories: ['SD', '2D', 'SBS', 'MD', 'CF'] },
+  { key: 'FFC', title: 'FFC', categories: [] as string[] },
+  { key: 'LAD', title: '', categories: ['FLW', 'FLD', 'FLWD', 'TLW', 'TT'] },
+];
+const ENTRY_MODE_KEY = 'outlet-visit-counter:entry-mode-v1';
 const SAVED_KEY = 'outlet-visit-counter:saved-v1';
 const DRAFT_KEY = 'outlet-visit-counter:draft-v1';
 const CUSTOM_BRANDS_KEY = 'outlet-visit-counter:custom-brands-v1';
@@ -95,6 +101,7 @@ function App() {
     return defaults;
   });
   const [topBrands, setTopBrands] = useState<string[]>(() => normalizeTopBrands(initialDraft.topBrands, allBrands));
+  const [entryMode, setEntryMode] = useState<'category' | 'matrix'>(() => readStored(ENTRY_MODE_KEY, 'category'));
   const [expandedBrands, setExpandedBrands] = useState<string[]>([]);
   const [savedVisits, setSavedVisits] = useState<Visit[]>(() => readStored(SAVED_KEY, []));
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -116,6 +123,9 @@ function App() {
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedVisits)); }
     catch { showToast('Storage is full. Export or remove a saved visit.'); }
   }, [savedVisits]);
+  useEffect(() => {
+    try { localStorage.setItem(ENTRY_MODE_KEY, JSON.stringify(entryMode)); } catch { /* preference only */ }
+  }, [entryMode]);
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(''), 2200);
@@ -231,6 +241,10 @@ function App() {
       showToast('Could not create the Excel workbook. Please try again.');
     }
   }
+  function generateExcel() {
+    const saved = selectedId ? savedVisits.find((item) => item.id === selectedId) : undefined;
+    void exportVisit({ ...fields, id: saved?.id ?? 'draft', savedAt: saved?.savedAt ?? new Date().toISOString(), counts, topBrands });
+  }
   function printCurrent() {
     window.print();
   }
@@ -335,6 +349,31 @@ function App() {
               <div className="print-only print-meta">
                 <strong>{fields.shopName || 'Outlet visit'}</strong> · {fields.visitDate} · Manager: {fields.managerName || '—'} · Address: {fields.outletVisitAddress || '—'} · Outlet count: {fields.outletCount || '—'}
               </div>
+              <div className="mode-switch" role="group" aria-label="Entry style">
+                <button type="button" className={entryMode === 'category' ? 'active' : ''} aria-pressed={entryMode === 'category'} onClick={() => setEntryMode('category')}>Category buttons</button>
+                <button type="button" className={entryMode === 'matrix' ? 'active' : ''} aria-pressed={entryMode === 'matrix'} onClick={() => setEntryMode('matrix')}>Brand table</button>
+              </div>
+              {entryMode === 'category' && <div className="category-entry">
+                {CATEGORY_LAYOUT.map((group) => <div className="category-group" key={group.key}>
+                  <h3 className="category-heading">{group.title}</h3>
+                  {group.categories.map((category) => <div className="category-block" key={category}>
+                    <h4 className="category-name">{category}<span>{CATEGORY_TITLES[category]}</span></h4>
+                    <div className="brand-button-row">
+                      {visibleBrands.map((brand) => {
+                        const value = counts[brand]?.[category] ?? 0;
+                        return <span className={`brand-press${value > 0 ? ' has-count' : ''}`} key={brand}>
+                          <button type="button" className="brand-press-main" aria-label={`Add one ${brand} ${category}`} onClick={() => changeCount(brand, category, 1)}>
+                            {brand}{value > 0 && <b>{value}</b>}
+                          </button>
+                          {value > 0 && <button type="button" className="brand-press-minus" aria-label={`Remove one ${brand} ${category}`} onClick={() => changeCount(brand, category, -1)}><Minus size={12} /></button>}
+                        </span>;
+                      })}
+                      {visibleBrands.length === 0 && <div className="matrix-empty">No brand matches “{query}”.</div>}
+                    </div>
+                  </div>)}
+                </div>)}
+              </div>}
+              {entryMode === 'matrix' && <>
               <div className="matrix-scroll">
                 <table className="matrix">
                   <thead><tr>
@@ -398,6 +437,7 @@ function App() {
                 })}
                 {visibleBrands.length === 0 && <div className="brand-card-empty">No brand matches “{query}”.</div>}
               </div>
+              </>}
             </section>
             <section className="panel top-brands-panel" aria-labelledby="top-brands-heading">
               <div className="section-head">
@@ -432,6 +472,10 @@ function App() {
                 ))}
               </div>
             </section>
+            <div className="generate-submit">
+              <button type="button" className="secondary-button" onClick={generateExcel}><ArrowDownToLine size={14} /> Generate</button>
+              <button type="button" className="save-button" onClick={saveVisit}><FileText size={16} />{isEditingSaved ? 'Submit update' : 'Submit'}</button>
+            </div>
           </div>
 
           <aside className="sidebar">
@@ -440,7 +484,7 @@ function App() {
               <button type="button" className="save-button" onClick={saveVisit}><FileText size={16} />{isEditingSaved ? 'Update saved visit' : 'Save visit record'}</button>
               <div className="draft-actions">
                 <button type="button" className="secondary-button" style={{ flex: 1 }} onClick={printCurrent}><Printer size={13} /> Print sheet</button>
-                <button type="button" className="secondary-button" style={{ flex: 1 }} onClick={() => { if (selectedId) { const visit = savedVisits.find((item) => item.id === selectedId); if (visit) void exportVisit({ ...visit, ...fields, counts, topBrands }); } else { const temporary: Visit = { ...fields, id: 'draft', savedAt: new Date().toISOString(), counts, topBrands }; void exportVisit(temporary); } }}><ArrowDownToLine size={13} /> Export Excel</button>
+                <button type="button" className="secondary-button" style={{ flex: 1 }} onClick={generateExcel}><ArrowDownToLine size={13} /> Export Excel</button>
               </div>
               <p className="save-hint">Your working draft is saved automatically.</p>
             </section>
